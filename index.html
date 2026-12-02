@@ -90,7 +90,7 @@ pre{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10
 <div id="print"></div>
 <script>
 /* ====== ΡΥΘΜΙΣΗ: μετά τη δημιουργία του Supabase βάλε εδώ URL και anon key ====== */
-const APP_VER='30/11 α';
+const APP_VER='2/12 α';
 const CONFIG={supabaseUrl:'https://csjcqxulwspmmwfgenig.supabase.co',supabaseKey:'sb_publishable_rbfYAfgoF1HHNUFwH9VcNw_oDbrAOkN',loginDomain:'polykatoikia.app'};
 </script>
 <script>
@@ -249,6 +249,16 @@ const STATUS={paid:['ok','Πληρώθηκε'],part:['warn','Μερικώς'],un
 /* ---------------- ειδοποιητήριο ---------------- */
 const COLS=[['koin','ΚΟΙΝΟΧΡΗΣΤΑ'],['asan','ΑΣΑΝΣΕΡ'],['therm','ΘΕΡΜΑΝΣΗ'],['own','ΙΔΙΟΚΤΗΤΩΝ'],['isa','ΙΣΑ ΜΕΡΗ']];
 const colOf=l=>l.payer==='idioktitis'?'own':['therm','pagio','cons'].includes(l.key)?'therm':l.key==='asanser'?'asan':l.key==='isa'?'isa':'koin';
+const KEYN={koina:'Χιλ. κοινοχρήστων',asanser:'Χιλ. ανελκυστήρα',therm:'Χιλ. θέρμανσης',pagio:'Πάγιο · χιλ. θέρμανσης',cons:'Κατανάλωση · μονάδες × χιλ.',isa:'Ίσα μέρη'};
+const nfmt=v=>String(Math.round(v*100)/100).replace('.',',');
+const allocTxt=l=>{if(l.W==null||!l.w)return'';if(l.key==='isa')return`1/${l.W}`;if(l.key==='cons')return`${(l.w/l.W*100).toFixed(2).replace('.',',')}%`;return`${nfmt(l.w)}/${nfmt(l.W)}`};
+function breakdownHTML(p,uid,C,L,bd){const R=p.result.res[uid];if(!R||!R.lines.length)return'';const u=(p.result.units||S.units).find(x=>x.id===uid)||{},both=u.rented&&R.own>0;
+ const td=`border:${bd};padding:4px 6px;font-size:11px`,th=`border:${bd};padding:4px 6px;font-size:10px;background:${C};color:#fff;font-weight:600`,r=v=>eur(v).replace(' €','');
+ const g={};COLS.forEach(([k,t])=>g[k]={t,L:[],v:0});R.lines.forEach(l=>{const x=g[colOf(l)];x.L.push(l);x.v+=l.amount});
+ const body=COLS.filter(([k])=>g[k].L.length).map(([k])=>{const x=g[k];return`<tr style="background:${L}"><td style="${td};font-weight:700" colspan="${both?5:4}">${x.t}</td><td style="${td};text-align:right;font-weight:700">${r(x.v)}</td></tr>`+
+  x.L.map(l=>`<tr><td style="${td}">${esc(l.desc)}</td><td style="${td};text-align:right">${l.total?r(l.total):''}</td><td style="${td};font-size:10px;color:#444">${esc(KEYN[l.key]||'')}</td><td style="${td};text-align:center;white-space:nowrap">${allocTxt(l)}</td>${both?`<td style="${td};text-align:center;font-size:10px">${l.payer==='idioktitis'?'Ιδιοκτ.':'Ενοικ.'}</td>`:''}<td style="${td};text-align:right">${r(l.amount)}</td></tr>`).join('')}).join('');
+ return`<table style="width:100%;border-collapse:collapse;margin-top:8px"><tr><th style="${th};text-align:left;width:34%">ΑΝΑΛΥΣΗ ΧΡΕΩΣΗΣ – ΔΑΠΑΝΗ</th><th style="${th};text-align:right;width:13%">ΣΥΝΟΛΟ<br>ΔΑΠΑΝΗΣ</th><th style="${th};text-align:left;width:24%">ΚΑΤΑΝΟΜΗ</th><th style="${th};width:11%">ΑΝΑΛΟΓΙΑ</th>${both?`<th style="${th}">ΒΑΡΥΝΕΙ</th>`:''}<th style="${th};text-align:right">ΠΟΣΟ<br>ΔΙΑΜ. ${esc(u.label||'')}</th></tr>${body}
+ <tr><td style="${td};font-weight:700;border-top:2px solid ${C}" colspan="${both?5:4}">ΣΥΝΟΛΟ ΜΗΝΑ</td><td style="${td};text-align:right;font-weight:700;border-top:2px solid ${C}">${r(R.tot)}</td></tr></table>${p.hist?'<div style="font-size:9px;color:#777;margin-top:2px">Μήνας Polygon: η ανάλυση είναι ανά κατηγορία όπως στο φύλλο της Polygon.</div>':''}`}
 function sheetHTML(p,only){const st=S.settings,units=p.result.units||S.units,R=p.result.res,prev=p.result.prev||{};
  const C='#0f2a44',L='#e6edf5',bd='1px solid #b8c4d2',td=`border:${bd};padding:3px 5px;font-size:10.5px`,th=`border:${bd};padding:3px 4px;font-size:9.5px;background:${C};color:#fff;font-weight:600;text-align:center`;
  const items={};COLS.forEach(([k])=>items[k]=[]);(p.result.byExp||[]).forEach(e=>items[colOf(e)].push(e));
@@ -275,13 +285,14 @@ function sheetHTML(p,only){const st=S.settings,units=p.result.units||S.units,R=p
  <table style="width:100%;border-collapse:collapse"><tr><th style="${th}" rowspan="2">Α/Α</th><th style="${th}" rowspan="2">ΟΝΟΜΑΤΕΠΩΝΥΜΟ</th><th style="${th}" rowspan="2">ΔΙΑΜ.</th><th style="${th}" colspan="3">ΧΙΛΙΟΣΤΑ</th><th style="${th}" rowspan="2">ΩΡΕΣ</th><th style="${th}" colspan="5">ΠΟΣΑ ΑΝΑΛΟΓΙΑΣ ΣΕ ΕΥΡΩ</th><th style="${th}" rowspan="2">ΣΥΝΟΛΟ<br>ΜΗΝΑ</th><th style="${th}" rowspan="2">ΠΡΟΗΓ.<br>ΥΠΟΛΟΙΠΟ</th><th style="${th}" rowspan="2">ΠΛΗΡΩΤΕΟ</th></tr>
  <tr><th style="${th}">ΚΟΙΝ.</th><th style="${th}">ΑΝΕΛΚ.</th><th style="${th}">ΘΕΡΜ.</th>${COLS.map(([,t])=>`<th style="${th}">${t}</th>`).join('')}</tr>${rows}
  ${only?'':`<tr style="font-weight:700;background:${L}"><td style="${td}" colspan="3">ΣΥΝΟΛΑ</td><td style="${td};text-align:right">${units.reduce((a,u)=>a+num(u.xe),0)}</td><td style="${td};text-align:right">${units.reduce((a,u)=>a+num(u.xa),0)}</td><td style="${td};text-align:right">${Math.round(units.reduce((a,u)=>a+u.meters.reduce((b,m)=>b+m.xt,0),0)*100)/100}</td><td style="${td}"></td>${COLS.map(([k])=>`<td style="${td};text-align:right">${eur(tot[k]).replace(' €','')}</td>`).join('')}<td style="${td};text-align:right">${eur(tot.all).replace(' €','')}</td><td style="${td}"></td><td style="${td};text-align:right">${eur(tot.pay).replace(' €','')}</td></tr>`}</table>
+ ${only?breakdownHTML(p,only,C,L,bd):''}
  ${only?`<table style="width:100%;border-collapse:collapse;margin-top:8px"><tr><td style="border:2px solid ${C};padding:8px 12px;font-size:12px">Διαμέρισμα <b>${esc(u1.label)}</b> – ${esc(u1.owner)}${u1.rented&&R[only].own?`<br>Ενοικιαστής: ${eur(R[only].ten)} · Ιδιοκτήτης: ${eur(R[only].own)}`:''}<br>Κοινόχρηστα μήνα ${eur(t1)} · Προηγούμενο υπόλοιπο ${eur(p1)}</td><td style="border:2px solid ${C};padding:8px 12px;text-align:center;width:30%"><div style="font-size:11px">ΠΛΗΡΩΤΕΟ</div><div style="font-size:22px;font-weight:700">${eur(Math.max(0,pay1))}</div>${pay1<0?`<div style="font-size:11px">Πίστωση ${eur(-pay1)}</div>`:''}</td></tr></table>
   <div style="border-top:1px dashed #888;margin:10px 0 6px;font-size:9px;color:#666;text-align:center">✂ απόκομμα</div><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11px"><span>${esc(plabel(p.id))}</span><span>Διαμ. <b>${esc(u1.label)}</b> ${esc(u1.owner)}</span><span>Πληρωτέο: <b>${eur(Math.max(0,pay1))}</b></span><span>Αιτιολογία: ${esc(ref(u1,p.id))}</span></div>`:''}</div>`}
 function noticeHTML(p,unitId){return sheetHTML(p,unitId)}
 function emailHTML(p,unitId){const st=S.settings,u=(p.result.units||S.units).find(x=>x.id===unitId)||unitOf(unitId),R=p.result.res[unitId]||{lines:[],ten:0,own:0,tot:0},pv=(p.result.prev||{})[unitId]||0,py=R.tot+pv;
  const C='#0f2a44',G='#f3f6fa',f=c=>eur(c),T=(a,b,bold,col)=>`<tr><td style="padding:7px 0;border-bottom:1px solid #e8edf3;font-size:15px;color:#333">${a}</td><td style="padding:7px 0;border-bottom:1px solid #e8edf3;font-size:15px;text-align:right;white-space:nowrap;${bold?'font-weight:700;':''}${col?'color:'+col:''}">${b}</td></tr>`;
  const groups={};COLS.forEach(([k,t])=>groups[k]={t,v:0,L:[]});(R.lines||[]).forEach(l=>{const g=groups[colOf(l)];g.v+=l.amount;g.L.push(l)});
- const GN={koin:'Κοινόχρηστα',asan:'Ανελκυστήρας',therm:'Θέρμανση',own:'Δαπάνες ιδιοκτητών',isa:'Ίσα μέρη'};const mine=COLS.filter(([k])=>groups[k].v).map(([k])=>{const g=groups[k],sub=g.L.map(l=>l.desc.replace(/\s*\(.*\)$/,'')).filter(d=>d.toLowerCase()!==GN[k].toLowerCase()&&!/^(Κοινόχρηστα|Ασανσέρ|Θέρμανση|Δαπάνες ιδιοκτητών)$/.test(d));return T(`<b>${GN[k]}</b>${sub.length?`<div style="font-size:12px;color:#888">${sub.map(esc).join(' · ')}</div>`:''}`,f(g.v))}).join('');
+ const GN={koin:'Κοινόχρηστα',asan:'Ανελκυστήρας',therm:'Θέρμανση',own:'Δαπάνες ιδιοκτητών',isa:'Ίσα μέρη'};const mine=COLS.filter(([k])=>groups[k].v).map(([k])=>{const g=groups[k];return`<tr><td style="padding:10px 0 4px;border-bottom:1px solid #e8edf3;font-size:15px;font-weight:700;color:${C}">${GN[k]}</td><td style="padding:10px 0 4px;border-bottom:1px solid #e8edf3;font-size:15px;font-weight:700;text-align:right;white-space:nowrap;color:${C}">${f(g.v)}</td></tr>`+g.L.map(l=>{const at=allocTxt(l);return`<tr><td style="padding:5px 0 5px 10px;border-bottom:1px solid #f0f3f7;font-size:13px;color:#333">${esc(l.desc)}${l.total?`<div style="font-size:11px;color:#8a94a3">σύνολο ${f(l.total)}${at?' · '+esc(KEYN[l.key]||'')+' '+at:''}</div>`:''}</td><td style="padding:5px 0;border-bottom:1px solid #f0f3f7;font-size:13px;text-align:right;white-space:nowrap;color:#333">${f(l.amount)}</td></tr>`}).join('')}).join('');
  const bx=(p.result.byExp||[]),bt=bx.reduce((a,e)=>a+e.amount,0);
  const url=(typeof location!=='undefined'&&/^https?:/.test(location.href))?location.origin+location.pathname:'';const refc=ref(u,p.id);
  const lastAnn=(S.ann||[]).slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -714,6 +725,7 @@ const evOpen=()=>(S.events||[]).filter(x=>x.todo&&!x.doneAt).sort((a,b)=>a.date.
 
 /* ---------------- τι νέο ---------------- */
 const CHANGELOG=[
+ ['2/12 α',['Ειδοποιητήριο διαμερίσματος: νέος πίνακας «Ανάλυση χρέωσης» με κάθε δαπάνη, το συνολικό της ποσό, τον τρόπο κατανομής (χιλιοστά/ίσα μέρη/μονάδες), την αναλογία και το ποσό του διαμερίσματος','Το ίδιο και στο email: κάτω από κάθε δαπάνη φαίνεται «σύνολο … · χιλιοστά …»']],
  ['30/11 α',['Εισαγωγή ιστορικού: λέει ποιοι μήνες δεν μπήκαν και γιατί (π.χ. υπάρχει ήδη δικός σου μήνας)']],
  ['28/11 γ',['Ταμείο → «Συμφωνία ταμείου»: γράφεις το υπόλοιπο του e-banking και τα μετρητά που μέτρησες και βλέπεις αν συμφωνούν με την εφαρμογή, με ιστορικό ελέγχων','Κατάθεση μετρητών στην τράπεζα / ανάληψη / διόρθωση (τόκοι, χρεώσεις)','Ρυθμίσεις: χωριστά αρχικό υπόλοιπο τράπεζας και αρχικά μετρητά','Υπενθύμιση στα Γενικά αν περάσει μήνας χωρίς έλεγχο']],
  ['28/11 β',['Η κατηγορία «ΔΕΗ κοινοχρήστων» λέγεται πλέον «Ρεύμα κοινοχρήστων» (πάροχος είναι η εταιρεία φυσικού αερίου)','Το «ΔΕΗ (φυσικό αέριο)» της Polygon αναγνωρίζεται σωστά ως ρεύμα κοινοχρήστων και όχι ως θέρμανση','Μετρητές: αν δεν άλλαξε κανένας, μπορείς να καταχωρίσεις καταμέτρηση με τις ίδιες ενδείξεις (σημείο αρχής θέρμανσης)']],
