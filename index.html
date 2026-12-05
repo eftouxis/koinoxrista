@@ -92,7 +92,7 @@ pre{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10
 <div id="print"></div>
 <script>
 /* ====== ΡΥΘΜΙΣΗ: μετά τη δημιουργία του Supabase βάλε εδώ URL και anon key ====== */
-const APP_VER='2/12 β';
+const APP_VER='5/12 α';
 const CONFIG={supabaseUrl:'https://csjcqxulwspmmwfgenig.supabase.co',supabaseKey:'sb_publishable_rbfYAfgoF1HHNUFwH9VcNw_oDbrAOkN',loginDomain:'polykatoikia.app'};
 </script>
 <script>
@@ -747,6 +747,7 @@ const evOpen=()=>(S.events||[]).filter(x=>x.todo&&!x.doneAt).sort((a,b)=>a.date.
 /* ---------------- τι νέο ---------------- */
 const GNU={koin:'ΚΟΙΝΟΧΡΗΣΤΑ',asan:'ΑΝΕΛΚΥΣΤΗΡΑΣ',therm:'ΘΕΡΜΑΝΣΗ',own:'ΔΑΠΑΝΕΣ ΙΔΙΟΚΤΗΤΩΝ',isa:'ΙΣΑ ΜΕΡΗ'};
 const CHANGELOG=[
+ ['5/12 α',['Μετρητές: νέα κάρτα «Κατανάλωση ανά διαμέρισμα» με μονάδες, ποσοστό και μπάρα για όποιο διάστημα θέλεις, και εκτίμηση χρέωσης θέρμανσης αν γράψεις τον λογαριασμό αερίου','Στο ιστορικό καταμετρήσεων φαίνεται με πράσινο πόσο ανέβηκε κάθε μετρητής']],
  ['2/12 β',['Νέο, πιο καθαρό ειδοποιητήριο διαμερίσματος: μία λίστα δαπανών με στήλες «Αναλογία · Σύνολο κτιρίου · Δικό σας», χωρίς επαναλήψεις, και κουτί πληρωτέου με IBAN/αιτιολογία','Email: ένας πίνακας «Ανάλυση χρέωσης» (Κτίριο / Εσείς) αντί για δύο λίστες']],
  ['2/12 α',['Ειδοποιητήριο διαμερίσματος: νέος πίνακας «Ανάλυση χρέωσης» με κάθε δαπάνη, το συνολικό της ποσό, τον τρόπο κατανομής (χιλιοστά/ίσα μέρη/μονάδες), την αναλογία και το ποσό του διαμερίσματος','Το ίδιο και στο email: κάτω από κάθε δαπάνη φαίνεται «σύνολο … · χιλιοστά …»']],
  ['30/11 α',['Εισαγωγή ιστορικού: λέει ποιοι μήνες δεν μπήκαν και γιατί (π.χ. υπάρχει ήδη δικός σου μήνας)']],
@@ -788,6 +789,22 @@ function valsAt(date){const L=mlog(),acc=[],run={};for(const x of L){for(const k
 function applyInterp(p){const a=valsAt(p.gas.from),b=valsAt(p.gas.to);p.readings={};for(const m of allMeters())if(a[m.id]!=null&&b[m.id]!=null)p.readings[m.id]={s:a[m.id],e:b[m.id]};p.rs=p.re='';p.interp=true}
 function applySnaps(p){p.interp=false;const a=p.rs&&snapVals(p.rs),b=p.re&&snapVals(p.re);if(!a||!b)return;p.readings={};for(const m of allMeters())if(a[m.id]!=null&&b[m.id]!=null)p.readings[m.id]={s:a[m.id],e:b[m.id]}}
 let mdate='';
+let mfrom='',mto='',mbill='';
+function consCard(Lr){const L=Lr.slice().reverse();if(L.length<2)return'';
+ const last=L.at(-1),y=+last.date.slice(0,4)-(+last.date.slice(5,7)<9?1:0),ss=`${y}-09-01`;
+ const toId=L.find(x=>x.id===mto)?mto:last.id,ti=L.findIndex(x=>x.id===toId);let frId=mfrom;
+ if(!L.find(x=>x.id===frId)||L.findIndex(x=>x.id===frId)>=ti){const fs=L.findIndex(x=>x.date>=ss);frId=(fs>=0&&fs<ti?L[fs]:L[ti-1]||L[0]).id}
+ const A=snapVals(frId)||{},B=snapVals(toId)||{};
+ const rows=S.units.map(u=>{let du=0,w=0;const det=[];u.meters.forEach(m=>{const d=A[m.id]!=null&&B[m.id]!=null?Math.max(0,num(B[m.id])-num(A[m.id])):0;du+=d;w+=d*m.xt;if(u.meters.length>1)det.push(`${esc(m.label)}: ${fnum(Math.round(d*100)/100)}`)});return{u,du,w,xt:u.meters.reduce((a,m)=>a+m.xt,0),det}});
+ const W=rows.reduce((a,r)=>a+r.w,0),XT=rows.reduce((a,r)=>a+r.xt,0),DU=rows.reduce((a,r)=>a+r.du,0),bill=toCC(mbill||'0'),pct=S.settings.pagioPct||0,pag=Math.round(bill*pct/100),max=Math.max(...rows.map(r=>r.w),1);
+ const opt=sel=>L.map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${fdate(x.date)}</option>`).join('');
+ return`<div class="card" id="conscard"><h2>Κατανάλωση ανά διαμέρισμα</h2><p class="mut" style="margin-top:0">Πόσες μονάδες ανέβηκαν οι μετρητές κάθε διαμερίσματος και τι ποσοστό της κατανάλωσης αντιστοιχεί σε αυτό (μονάδες × χιλιοστά θέρμανσης, όπως στη χρέωση).</p>
+ <div class="row"><label style="flex:1 1 120px">Από<select id="cfrom">${opt(frId)}</select></label><label style="flex:1 1 120px">Έως<select id="cto">${opt(toId)}</select></label><label style="flex:0 1 210px">Λογαριασμός αερίου € <span class="mut">(για εκτίμηση)</span><input id="cbill" inputmode="decimal" value="${esc(mbill)}" placeholder="π.χ. 850"></label></div>
+ ${W?`<div class="scroll"><table><tr><th>Διαμ.</th><th class="n">Μον.</th><th style="min-width:110px">Μερίδιο</th>${bill?'<th class="n">Εκτίμηση</th>':''}</tr>
+ ${rows.map(r=>{const sh=r.w/W,est=bill?Math.round(pag*r.xt/XT+(bill-pag)*sh):0;return`<tr><td><b>${esc(r.u.label)}</b>${r.det.length?`<div class="mut" style="font-size:11.5px">${r.det.join(' · ')}</div>`:''}</td><td class="n">${r.du?fnum(Math.round(r.du*100)/100):'<span class="mut">0</span>'}</td>
+  <td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;background:#eef2f7;border-radius:5px;height:12px;overflow:hidden"><div style="width:${(r.w/max*100).toFixed(1)}%;height:100%;background:#1565d8;border-radius:5px"></div></div><span style="min-width:46px;text-align:right;font-weight:600;font-size:13px">${(sh*100).toFixed(1).replace('.',',')}%</span></div></td>${bill?`<td class="n"><b>${eur(est)}</b></td>`:''}</tr>`}).join('')}
+ <tr style="font-weight:700"><td>Σύνολο</td><td class="n">${fnum(Math.round(DU*100)/100)}</td><td style="text-align:right">100%</td>${bill?`<td class="n">${eur(bill)}</td>`:''}</tr></table></div>
+ ${bill?`<p class="mut" style="font-size:13px;margin:6px 0 0">Εκτίμηση: πάγιο ${String(pct).replace('.',',')}% με χιλ. θέρμανσης και το υπόλοιπο με το μερίδιο κατανάλωσης. Η πραγματική χρέωση βγαίνει στην έκδοση.</p>`:''}`:'<p class="mut">Δεν ανέβηκε κανένας μετρητής σε αυτό το διάστημα.</p>'}</div>`}
 function vMeters(){const M=allMeters(),lv=lastVals(),L=mlog().slice().reverse();
  const head=`<div class="card"><h2>Νέα καταμέτρηση</h2><p class="mut">Γράψε <b>μόνο</b> τους μετρητές που άλλαξαν· οι υπόλοιποι κρατούν την τελευταία ένδειξη (το αχνό νούμερο). Καλύτερα την ίδια μέρα που στέλνεις την ένδειξη του κεντρικού μετρητή στον πάροχο.</p>
   <p style="margin:0 0 10px">Ημερομηνία καταμέτρησης: <b id="mdtl">${fdate(mdate||today())}</b> <a href="#" id="mdtc" class="mut" style="font-size:13px">αλλαγή</a><input type="date" id="mdt" value="${mdate||today()}" style="display:none;max-width:200px;margin-top:6px"></p>
@@ -795,9 +812,9 @@ function vMeters(){const M=allMeters(),lv=lastVals(),L=mlog().slice().reverse();
   ${M.map(m=>{const l=lv[m.id];return`<tr><td><b>${esc(m.label)}</b></td><td class="n">${l?fnum(l.val):'—'}<div class="mut" style="font-size:12px">${l?.date?fdate(l.date):''}</div></td><td><input class="mnew" inputmode="decimal" data-mn="${m.id}" placeholder="${l?fnum(l.val):''}" style="max-width:140px"></td><td class="n" data-mh="${m.id}">—</td></tr>`}).join('')}</table></div><br>
   <div class="row"><button class="p fx" id="msave">Καταχώριση καταμέτρησης</button><span class="mut" id="mcount"></span></div></div>`;
  const cols=L.slice(0,12);
- const hist=L.length?`<div class="card"><h2>Ιστορικό καταμετρήσεων</h2><p class="mut">Με έντονα γράμματα όσα άλλαξαν σε κάθε καταμέτρηση.</p><div class="scroll"><table><tr><th>Μετρητής</th>${cols.map(x=>`<th class="n">${fdate(x.date)}<br><button class="sm d" data-mdel="${x.id}" title="Διαγραφή">✕</button></th>`).join('')}</tr>
-  ${M.map(m=>`<tr><td>${esc(m.label)}</td>${cols.map(x=>{const v=snapVals(x.id)?.[m.id];return`<td class="n">${x.vals[m.id]!=null?`<b>${fnum(v)}</b>`:`<span class="mut">${fnum(v)}</span>`}</td>`}).join('')}</tr>`).join('')}</table></div></div>`:'';
- return head+hist}
+ const hist=L.length?`<div class="card"><h2>Ιστορικό καταμετρήσεων</h2><p class="mut">Με έντονα γράμματα όσα άλλαξαν σε κάθε καταμέτρηση· με πράσινο πόσες μονάδες ανέβηκε ο μετρητής από την προηγούμενη.</p><div class="scroll"><table><tr><th>Μετρητής</th>${cols.map(x=>`<th class="n">${fdate(x.date)}<br><button class="sm d" data-mdel="${x.id}" title="Διαγραφή">✕</button></th>`).join('')}</tr>
+  ${M.map(m=>`<tr><td>${esc(m.label)}</td>${cols.map((x,ci)=>{const v=snapVals(x.id)?.[m.id],pr=L[ci+1]?snapVals(L[ci+1].id)?.[m.id]:null,d=x.vals[m.id]!=null&&pr!=null&&v!=null?num(v)-num(pr):null;return`<td class="n">${x.vals[m.id]!=null?`<b>${fnum(v)}</b>${d?`<div style="font-size:11.5px;color:#14855f">+${fnum(Math.round(d*100)/100)}</div>`:''}`:`<span class="mut">${fnum(v)}</span>`}</td>`}).join('')}</tr>`).join('')}</table></div></div>`:'';
+ return head+consCard(L)+hist}
 
 /* ---------------- πρότυπα ανακοινώσεων ---------------- */
 const ANN_TPL=[
@@ -1149,6 +1166,8 @@ function bind(){
  if($('#yq'))$('#yq').onchange=e=>{yq=e.target.value;render()};if($('#ycat'))$('#ycat').onchange=e=>{ycat=e.target.value;render()};
  $$('[data-ysheet]').forEach(b=>b.onclick=()=>{sel=b.dataset.ysheet;ivw='sheet';sub='issued';render();setTimeout(()=>document.getElementById('ivw')?.closest('.card')?.scrollIntoView({behavior:'smooth'}),60)});
  if($('#yprint'))$('#yprint').onclick=()=>{const c=$('#yprint').closest('.card').cloneNode(true);c.querySelectorAll('.row,button,p.mut').forEach(x=>x.remove());const w=window.open('','_blank');if(!w)return;w.document.write(`<html><head><meta charset="utf-8"><title>Δαπάνες ${ysel}</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:20px auto;color:#111}.ylist{list-style:none;padding:0;margin:0}.ylist li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #ddd;font-size:13px}.yd{width:60px;color:#666}.yt{flex:1}.yt span{display:block;color:#666;font-size:12px}.ya{text-align:right;font-weight:700;white-space:nowrap}.ya small{display:block;font-weight:400;color:#666}.ymh{display:flex;gap:8px;border-bottom:2px solid #333;margin-top:16px}.ymh h3{flex:1;margin:4px 0}</style></head><body><h2>${esc(S.settings.name)} · Δαπάνες ${ysel}${ycat?' · '+esc(ycn(ycat)):''}${yq?' · «'+esc(yq)+'»':''}</h2>${c.innerHTML}</body></html>`);w.document.close();setTimeout(()=>w.print(),300)};
+ if($('#cfrom'))$('#cfrom').onchange=e=>{mfrom=e.target.value;render()};if($('#cto'))$('#cto').onchange=e=>{const L=mlog();mto=e.target.value===L.at(-1)?.id?'':e.target.value;render()};
+ if($('#cbill'))$('#cbill').onchange=e=>{mbill=e.target.value.trim();render();setTimeout(()=>document.getElementById('conscard')?.scrollIntoView({block:'nearest'}),30)};
  if($('#evq'))$('#evq').onchange=e=>{evq=e.target.value;render()};if($('#evvf'))$('#evvf').onchange=e=>{evv=e.target.value;render()};
  if($('#evprint'))$('#evprint').onclick=()=>{const L=evList().filter(x=>(!evv||x.vendor===evv)&&(!evq||(x.title+' '+(x.text||'')).toLowerCase().includes(evq.toLowerCase())));doPrint(`<div class="notice" style="font-family:Arial,sans-serif;max-width:190mm"><h2>Ημερολόγιο συμβάντων${evv?' – '+esc(venName(evv)):''}</h2><p>${esc(S.settings.name||'')}</p><table style="border-collapse:collapse;width:100%">${L.map(x=>`<tr><td style="border:1px solid #bbb;padding:4px 6px;font-size:12px;white-space:nowrap;vertical-align:top">${fdate(x.date)}</td><td style="border:1px solid #bbb;padding:4px 6px;font-size:12px"><b>${esc(x.title)}</b>${x.vendor?' ('+esc(venName(x.vendor))+')':''}${x.text?'<br>'+esc(x.text):''}</td></tr>`).join('')}</table></div>`)};
  $$('form.vnote').forEach(f=>f.onsubmit=e=>{e.preventDefault();const t=f.querySelector('input:not([type=checkbox])').value.trim();if(!t)return;S.events=S.events||[];S.events.push({id:uid(),created:new Date().toISOString(),date:today(),time:'',type:'note',title:t,text:'',vendor:f.dataset.vn,unit:'',cost:0,todo:f.querySelector('input[type=checkbox]').checked,files:[]});save();toast('Προστέθηκε')});
