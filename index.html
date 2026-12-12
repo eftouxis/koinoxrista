@@ -92,7 +92,7 @@ pre{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10
 <div id="print"></div>
 <script>
 /* ====== ΡΥΘΜΙΣΗ: μετά τη δημιουργία του Supabase βάλε εδώ URL και anon key ====== */
-const APP_VER='12/12 α';
+const APP_VER='12/12 β';
 const CONFIG={supabaseUrl:'https://csjcqxulwspmmwfgenig.supabase.co',supabaseKey:'sb_publishable_rbfYAfgoF1HHNUFwH9VcNw_oDbrAOkN',loginDomain:'polykatoikia.app'};
 </script>
 <script>
@@ -747,6 +747,7 @@ const evOpen=()=>(S.events||[]).filter(x=>x.todo&&!x.doneAt).sort((a,b)=>a.date.
 /* ---------------- τι νέο ---------------- */
 const GNU={koin:'ΚΟΙΝΟΧΡΗΣΤΑ',asan:'ΑΝΕΛΚΥΣΤΗΡΑΣ',therm:'ΘΕΡΜΑΝΣΗ',own:'ΔΑΠΑΝΕΣ ΙΔΙΟΚΤΗΤΩΝ',isa:'ΙΣΑ ΜΕΡΗ'};
 const CHANGELOG=[
+ ['12/12 β',['Καταμέτρηση σε παλαιότερη ημερομηνία: τα αχνά νούμερα δείχνουν τις ενδείξεις εκείνης της ημέρας (όχι τις πιο πρόσφατες), με σχετική σημείωση']],
  ['12/12 α',['Μετρητές: γραμμή «Κεντρικός μετρητής αερίου» (m³) στην καταμέτρηση και στο ιστορικό','Κατανάλωση ανά διαμέρισμα: βγάζει αυτόματα τα m³ του διαστήματος και, με «τιμή € ανά m³», εκτίμηση του λογαριασμού και του ποσού κάθε διαμερίσματος']],
  ['5/12 α',['Μετρητές: νέα κάρτα «Κατανάλωση ανά διαμέρισμα» με μονάδες, ποσοστό και μπάρα για όποιο διάστημα θέλεις, και εκτίμηση χρέωσης θέρμανσης αν γράψεις τον λογαριασμό αερίου','Στο ιστορικό καταμετρήσεων φαίνεται με πράσινο πόσο ανέβηκε κάθε μετρητής']],
  ['2/12 β',['Νέο, πιο καθαρό ειδοποιητήριο διαμερίσματος: μία λίστα δαπανών με στήλες «Αναλογία · Σύνολο κτιρίου · Δικό σας», χωρίς επαναλήψεις, και κουτί πληρωτέου με IBAN/αιτιολογία','Email: ένας πίνακας «Ανάλυση χρέωσης» (Κτίριο / Εσείς) αντί για δύο λίστες']],
@@ -777,7 +778,7 @@ function vChangelog(){try{localStorage.setItem('kx_seenver',APP_VER)}catch(e){}
 /* ---------------- καταμετρήσεις ωρομετρητών ---------------- */
 const allMeters=()=>S.units.flatMap(u=>u.meters.map(m=>({...m,unit:u.label})));
 const mlog=()=>(S.meterLog||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.t||0)-(b.t||0));
-function lastVals(){const L=mlog(),v={};
+function lastVals(upto){const L=upto?mlog().filter(x=>x.date<=upto):mlog(),v={};
  if(!L.length){const P=[...issued(),...(draft()?[draft()]:[])].filter(p=>p.readings);for(const p of P)for(const k in p.readings){const e=p.readings[k].e;if(e!==''&&e!=null)v[k]={val:num(e),date:''}}}
  for(const x of L)for(const k in x.vals)v[k]={val:x.vals[k],date:x.date};return v}
 const fnum=v=>v==null||v===''?'':String(Math.round(v*100)/100).replace('.',',');
@@ -808,9 +809,9 @@ function consCard(Lr){const L=Lr.slice().reverse();if(L.length<2)return'';
   <td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;background:#eef2f7;border-radius:5px;height:12px;overflow:hidden"><div style="width:${(r.w/max*100).toFixed(1)}%;height:100%;background:#1565d8;border-radius:5px"></div></div><span style="min-width:46px;text-align:right;font-weight:600;font-size:13px">${(sh*100).toFixed(1).replace('.',',')}%</span></div></td>${bill?`<td class="n"><b>${eur(est)}</b></td>`:''}</tr>`}).join('')}
  <tr style="font-weight:700"><td>Σύνολο</td><td class="n">${fnum(Math.round(DU*100)/100)}</td><td style="text-align:right">100%</td>${bill?`<td class="n">${eur(bill)}</td>`:''}</tr></table></div>
  ${bill?`<p class="mut" style="font-size:13px;margin:6px 0 0">Εκτίμηση ${mbill?'από το ποσό που έγραψες':'από τον κεντρικό μετρητή'}: πάγιο ${String(pct).replace('.',',')}% με χιλ. θέρμανσης και το υπόλοιπο με το μερίδιο κατανάλωσης. Η πραγματική χρέωση βγαίνει στην έκδοση.</p>`:''}`:'<p class="mut">Δεν ανέβηκε κανένας μετρητής σε αυτό το διάστημα.</p>'}</div>`}
-function vMeters(){const M=allMeters(),lv=lastVals(),L=mlog().slice().reverse();
+function vMeters(){const M=allMeters(),back=mdate&&mlog().some(x=>x.date>mdate),lv=lastVals(back?mdate:null),L=mlog().slice().reverse();
  const head=`<div class="card"><h2>Νέα καταμέτρηση</h2><p class="mut">Γράψε <b>μόνο</b> τους μετρητές που άλλαξαν· οι υπόλοιποι κρατούν την τελευταία ένδειξη (το αχνό νούμερο). Καλύτερα την ίδια μέρα που στέλνεις την ένδειξη του κεντρικού μετρητή στον πάροχο.</p>
-  <p style="margin:0 0 10px">Ημερομηνία καταμέτρησης: <b id="mdtl">${fdate(mdate||today())}</b> <a href="#" id="mdtc" class="mut" style="font-size:13px">αλλαγή</a><input type="date" id="mdt" value="${mdate||today()}" style="display:none;max-width:200px;margin-top:6px"></p>
+  <p style="margin:0 0 10px">Ημερομηνία καταμέτρησης: <b id="mdtl">${fdate(mdate||today())}</b> <a href="#" id="mdtc" class="mut" style="font-size:13px">αλλαγή</a><input type="date" id="mdt" value="${mdate||today()}" style="${mdate?'':'display:none;'}max-width:200px;margin-top:6px"></p>${back?`<p style="margin:-4px 0 10px;padding:8px 12px;background:#fff7e6;border-radius:8px;font-size:14px">Καταχώριση σε <b>παλαιότερη ημερομηνία</b>: τα αχνά νούμερα δείχνουν τις ενδείξεις όπως ήταν στις ${fdate(mdate)}. Γράψε μόνο όσα θέλεις να προσθέσεις ή να διορθώσεις.</p>`:''}
   <div class="scroll"><table><tr><th>Μετρητής</th><th class="n">Τελευταία ένδειξη</th><th>Νέα ένδειξη</th><th class="n">Μονάδες</th></tr>
   ${(()=>{const l=lv.GAS;return`<tr style="background:#f3f7fc"><td><b>Κεντρικός μετρητής αερίου</b><div class="mut" style="font-size:12px">m³ · μόνο οι άσπροι αριθμοί</div></td><td class="n">${l?fnum(l.val):'—'}<div class="mut" style="font-size:12px">${l?.date?fdate(l.date):''}</div></td><td><input class="mnew" inputmode="numeric" data-mn="GAS" placeholder="${l?fnum(l.val):'π.χ. 15784'}" style="max-width:140px"></td><td class="n" data-mh="GAS">—</td></tr>`})()}
   ${M.map(m=>{const l=lv[m.id];return`<tr><td><b>${esc(m.label)}</b></td><td class="n">${l?fnum(l.val):'—'}<div class="mut" style="font-size:12px">${l?.date?fdate(l.date):''}</div></td><td><input class="mnew" inputmode="decimal" data-mn="${m.id}" placeholder="${l?fnum(l.val):''}" style="max-width:140px"></td><td class="n" data-mh="${m.id}">—</td></tr>`}).join('')}</table></div><br>
@@ -1132,8 +1133,8 @@ function bind(){
     an.emailed=n;save();toast(`Δημοσιεύτηκε και στάλθηκε σε ${n} διαμερίσματα`)}else{save();toast('Δημοσιεύτηκε')}};
   $$('[data-dela]').forEach(b=>b.onclick=()=>{if(confirm('Διαγραφή ανακοίνωσης;')){S.ann=S.ann.filter(x=>x.id!==b.dataset.dela);save()}})}
  if($('#ganew'))$('#ganew').onclick=()=>{S.ga=S.ga||[];const g={id:uid(),date:today(),type:'taktiki',quorumPct:75,att:{},proxy:{},items:[{id:uid(),title:'Έγκριση απολογισμού διαχείρισης',text:'',maj:'pres',votes:{}},{id:uid(),title:'Έγκριση προϋπολογισμού',text:'',maj:'pres',votes:{}},{id:uid(),title:'Εκλογή διαχειριστή',text:'',maj:'pres',votes:{}}]};S.ga.push(g);editId=g.id;save()};
- if($('#msave')){const lv=lastVals();const upd=()=>{let n=0;$$('[data-mn]').forEach(i=>{const v=i.value.trim(),l=lv[i.dataset.mn],h=$(`[data-mh="${i.dataset.mn}"]`);if(v){n++;i.classList.add('chg');const d=num(v.replace(',','.'))-(l?.val||0);h.innerHTML=`<span class="${d<0?'bad':'hchg'}">${fnum(d)}</span>`}else{i.classList.remove('chg');h.textContent='—'}});$('#mcount').textContent=n?n+' μετρητές άλλαξαν':''};
-  $$('[data-mn]').forEach(i=>i.oninput=upd);$('#mdt').onchange=e=>{mdate=e.target.value;$('#mdtl').textContent=fdate(mdate)};$('#mdtc').onclick=e=>{e.preventDefault();$('#mdt').style.display='block'};
+ if($('#msave')){const lv=lastVals(mdate&&mlog().some(x=>x.date>mdate)?mdate:null);const upd=()=>{let n=0;$$('[data-mn]').forEach(i=>{const v=i.value.trim(),l=lv[i.dataset.mn],h=$(`[data-mh="${i.dataset.mn}"]`);if(v){n++;i.classList.add('chg');const d=num(v.replace(',','.'))-(l?.val||0);h.innerHTML=`<span class="${d<0?'bad':'hchg'}">${fnum(d)}</span>`}else{i.classList.remove('chg');h.textContent='—'}});$('#mcount').textContent=n?n+' μετρητές άλλαξαν':''};
+  $$('[data-mn]').forEach(i=>i.oninput=upd);$('#mdt').onchange=e=>{mdate=e.target.value;render()};$('#mdtc').onclick=e=>{e.preventDefault();$('#mdt').style.display='block'};
   $('#msave').onclick=()=>{const vals={};let bad='';$$('[data-mn]').forEach(i=>{const v=i.value.trim();if(!v)return;const x=num(v.replace(',','.')),l=lv[i.dataset.mn];if(l&&x<l.val)bad=i.dataset.mn==='GAS'?'κεντρικού αερίου':allMeters().find(m=>m.id===i.dataset.mn).label;vals[i.dataset.mn]=x});
    if(bad&&!confirm('Ο μετρητής '+bad+' έχει μικρότερη ένδειξη από την προηγούμενη. Να καταχωριστεί;'))return;
    const date=$('#mdt').value||today();const first=!(S.meterLog||[]).length;if(first)for(const m of allMeters())if(vals[m.id]==null&&lv[m.id])vals[m.id]=lv[m.id].val;
