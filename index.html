@@ -92,7 +92,7 @@ pre{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10
 <div id="print"></div>
 <script>
 /* ====== ΡΥΘΜΙΣΗ: μετά τη δημιουργία του Supabase βάλε εδώ URL και anon key ====== */
-const APP_VER='12/12 β';
+const APP_VER='12/12 γ';
 const CONFIG={supabaseUrl:'https://csjcqxulwspmmwfgenig.supabase.co',supabaseKey:'sb_publishable_rbfYAfgoF1HHNUFwH9VcNw_oDbrAOkN',loginDomain:'polykatoikia.app'};
 </script>
 <script>
@@ -747,6 +747,7 @@ const evOpen=()=>(S.events||[]).filter(x=>x.todo&&!x.doneAt).sort((a,b)=>a.date.
 /* ---------------- τι νέο ---------------- */
 const GNU={koin:'ΚΟΙΝΟΧΡΗΣΤΑ',asan:'ΑΝΕΛΚΥΣΤΗΡΑΣ',therm:'ΘΕΡΜΑΝΣΗ',own:'ΔΑΠΑΝΕΣ ΙΔΙΟΚΤΗΤΩΝ',isa:'ΙΣΑ ΜΕΡΗ'};
 const CHANGELOG=[
+ ['12/12 γ',['Κατανάλωση ανά διαμέρισμα: κουμπί «Εκτίμηση» δίπλα στην τιμή/ποσό']],
  ['12/12 β',['Καταμέτρηση σε παλαιότερη ημερομηνία: τα αχνά νούμερα δείχνουν τις ενδείξεις εκείνης της ημέρας (όχι τις πιο πρόσφατες), με σχετική σημείωση']],
  ['12/12 α',['Μετρητές: γραμμή «Κεντρικός μετρητής αερίου» (m³) στην καταμέτρηση και στο ιστορικό','Κατανάλωση ανά διαμέρισμα: βγάζει αυτόματα τα m³ του διαστήματος και, με «τιμή € ανά m³», εκτίμηση του λογαριασμού και του ποσού κάθε διαμερίσματος']],
  ['5/12 α',['Μετρητές: νέα κάρτα «Κατανάλωση ανά διαμέρισμα» με μονάδες, ποσοστό και μπάρα για όποιο διάστημα θέλεις, και εκτίμηση χρέωσης θέρμανσης αν γράψεις τον λογαριασμό αερίου','Στο ιστορικό καταμετρήσεων φαίνεται με πράσινο πόσο ανέβηκε κάθε μετρητής']],
@@ -802,7 +803,7 @@ function consCard(Lr){const L=Lr.slice().reverse();if(L.length<2)return'';
  const W=rows.reduce((a,r)=>a+r.w,0),XT=rows.reduce((a,r)=>a+r.xt,0),DU=rows.reduce((a,r)=>a+r.du,0),bill=mbill?toCC(mbill):gbill,pct=S.settings.pagioPct||0,pag=Math.round(bill*pct/100),max=Math.max(...rows.map(r=>r.w),1);
  const opt=sel=>L.map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${fdate(x.date)}</option>`).join('');
  return`<div class="card" id="conscard"><h2>Κατανάλωση ανά διαμέρισμα</h2><p class="mut" style="margin-top:0">Πόσες μονάδες ανέβηκαν οι μετρητές κάθε διαμερίσματος και τι ποσοστό της κατανάλωσης αντιστοιχεί σε αυτό (μονάδες × χιλιοστά θέρμανσης, όπως στη χρέωση).</p>
- <div class="row"><label style="flex:1 1 120px">Από<select id="cfrom">${opt(frId)}</select></label><label style="flex:1 1 120px">Έως<select id="cto">${opt(toId)}</select></label><label style="flex:1 1 120px">Τιμή € ανά m³<input id="cgp" inputmode="decimal" value="${gp?String(gp).replace('.',','):''}" placeholder="π.χ. 1,05"></label><label style="flex:1 1 150px">ή ποσό λογαριασμού €<input id="cbill" inputmode="decimal" value="${esc(mbill)}" placeholder="${gbill?(gbill/100).toFixed(2).replace('.',','):'π.χ. 850'}"></label></div>
+ <div class="row"><label style="flex:1 1 120px">Από<select id="cfrom">${opt(frId)}</select></label><label style="flex:1 1 120px">Έως<select id="cto">${opt(toId)}</select></label><label style="flex:1 1 120px">Τιμή € ανά m³<input id="cgp" inputmode="decimal" value="${gp?String(gp).replace('.',','):''}" placeholder="π.χ. 1,05"></label><label style="flex:1 1 150px">ή ποσό λογαριασμού €<input id="cbill" inputmode="decimal" value="${esc(mbill)}" placeholder="${gbill?(gbill/100).toFixed(2).replace('.',','):'π.χ. 850'}"></label><button class="p fx" id="cgo" style="align-self:flex-end">Εκτίμηση</button></div>
  ${dg!=null?`<div style="margin:8px 0;padding:10px 12px;background:#f3f7fc;border-radius:10px;font-size:14px">Κεντρικός μετρητής αερίου: <b>${fnum(A.GAS)} → ${fnum(B.GAS)}</b> = <b>${fnum(Math.round(dg*100)/100)} m³</b>${gp?` × ${String(gp).replace('.',',')} €/m³ ≈ <b>${eur(gbill)}</b>${mbill?' <span class="mut">(χρησιμοποιείται το ποσό που έγραψες)</span>':''}`:' · γράψε τιμή ανά m³ για εκτίμηση του λογαριασμού'}</div>`:'<p class="mut" style="font-size:13px;margin:6px 0">Αν καταχωρίζεις και τον κεντρικό μετρητή αερίου, εδώ βγαίνουν αυτόματα τα m³ και η εκτίμηση του λογαριασμού.</p>'}
  ${W?`<div class="scroll"><table><tr><th>Διαμ.</th><th class="n">Μον.</th><th style="min-width:110px">Μερίδιο</th>${bill?'<th class="n">Εκτίμηση</th>':''}</tr>
  ${rows.map(r=>{const sh=r.w/W,est=bill?Math.round(pag*r.xt/XT+(bill-pag)*sh):0;return`<tr><td><b>${esc(r.u.label)}</b>${r.det.length?`<div class="mut" style="font-size:11.5px">${r.det.join(' · ')}</div>`:''}</td><td class="n">${r.du?fnum(Math.round(r.du*100)/100):'<span class="mut">0</span>'}</td>
@@ -1172,6 +1173,7 @@ function bind(){
  $$('[data-ysheet]').forEach(b=>b.onclick=()=>{sel=b.dataset.ysheet;ivw='sheet';sub='issued';render();setTimeout(()=>document.getElementById('ivw')?.closest('.card')?.scrollIntoView({behavior:'smooth'}),60)});
  if($('#yprint'))$('#yprint').onclick=()=>{const c=$('#yprint').closest('.card').cloneNode(true);c.querySelectorAll('.row,button,p.mut').forEach(x=>x.remove());const w=window.open('','_blank');if(!w)return;w.document.write(`<html><head><meta charset="utf-8"><title>Δαπάνες ${ysel}</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:20px auto;color:#111}.ylist{list-style:none;padding:0;margin:0}.ylist li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #ddd;font-size:13px}.yd{width:60px;color:#666}.yt{flex:1}.yt span{display:block;color:#666;font-size:12px}.ya{text-align:right;font-weight:700;white-space:nowrap}.ya small{display:block;font-weight:400;color:#666}.ymh{display:flex;gap:8px;border-bottom:2px solid #333;margin-top:16px}.ymh h3{flex:1;margin:4px 0}</style></head><body><h2>${esc(S.settings.name)} · Δαπάνες ${ysel}${ycat?' · '+esc(ycn(ycat)):''}${yq?' · «'+esc(yq)+'»':''}</h2>${c.innerHTML}</body></html>`);w.document.close();setTimeout(()=>w.print(),300)};
  if($('#cfrom'))$('#cfrom').onchange=e=>{mfrom=e.target.value;render()};if($('#cto'))$('#cto').onchange=e=>{const L=mlog();mto=e.target.value===L.at(-1)?.id?'':e.target.value;render()};
+ if($('#cgo'))$('#cgo').onclick=()=>{const v=parseFloat(($('#cgp').value||'').replace(',','.'))||0;mbill=$('#cbill').value.trim();if(v!==(S.settings.gasPrice||0)){S.settings.gasPrice=v;save()}else render();if(!v&&!mbill)toast('Γράψε τιμή ανά m³ ή ποσό λογαριασμού');setTimeout(()=>document.getElementById('conscard')?.scrollIntoView({block:'nearest'}),60)};
  if($('#cgp'))$('#cgp').onchange=e=>{const v=parseFloat(e.target.value.replace(',','.'))||0;S.settings.gasPrice=v;save();setTimeout(()=>document.getElementById('conscard')?.scrollIntoView({block:'nearest'}),60)};
  if($('#cbill'))$('#cbill').onchange=e=>{mbill=e.target.value.trim();render();setTimeout(()=>document.getElementById('conscard')?.scrollIntoView({block:'nearest'}),30)};
  if($('#evq'))$('#evq').onchange=e=>{evq=e.target.value;render()};if($('#evvf'))$('#evvf').onchange=e=>{evv=e.target.value;render()};
