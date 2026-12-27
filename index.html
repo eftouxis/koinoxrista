@@ -96,7 +96,7 @@ pre{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10
 <div id="print"></div>
 <script>
 /* ====== ΡΥΘΜΙΣΗ: μετά τη δημιουργία του Supabase βάλε εδώ URL και anon key ====== */
-const APP_VER='27/12 γ';
+const APP_VER='27/12 δ';
 const CONFIG={supabaseUrl:'https://csjcqxulwspmmwfgenig.supabase.co',supabaseKey:'sb_publishable_rbfYAfgoF1HHNUFwH9VcNw_oDbrAOkN',loginDomain:'polykatoikia.app'};
 </script>
 <script>
@@ -752,6 +752,7 @@ const evOpen=()=>(S.events||[]).filter(x=>x.todo&&!x.doneAt).sort((a,b)=>a.date.
 /* ---------------- τι νέο ---------------- */
 const GNU={koin:'ΚΟΙΝΟΧΡΗΣΤΑ',asan:'ΑΝΕΛΚΥΣΤΗΡΑΣ',therm:'ΘΕΡΜΑΝΣΗ',own:'ΔΑΠΑΝΕΣ ΙΔΙΟΚΤΗΤΩΝ',isa:'ΙΣΑ ΜΕΡΗ'};
 const CHANGELOG=[
+ ['27/12 δ',['Αναφορές: νέα κάρτα «Θέρμανση ανά διαμέρισμα» με το ποσό θέρμανσης κάθε διαμερίσματος ανά χειμώνα (και μονάδες όπου υπάρχουν), τις μονάδες των μετρητών του φετινού χειμώνα και ανάλυση ανά μήνα']],
  ['27/12 γ',['Αρχή περιόδου με ημερομηνία (π.χ. το «έως» του τελευταίου λογαριασμού): οι ενδείξεις εκείνης της μέρας εκτιμώνται αναλογικά από τις καταμετρήσεις πριν και μετά']],
  ['27/12 β',['Κατανάλωση ανά διαμέρισμα: «Excel για τη διαχείριση» και «Εκτύπωση / PDF» με ενδείξεις αρχής–τέλους και μονάδες κάθε μετρητή','Κουμπί «Νέα περίοδος από…»: η κάρτα ξεκινά αυτόματα από την καταμέτρηση που έκλεισε η προηγούμενη χρέωση']],
  ['27/12 α',['Καταμέτρηση στο κινητό: φαρδύτερα κουτάκια, χωρά όλος ο αριθμός','Ενδείξεις με κόμμα ή τελεία (π.χ. 3202,46 ή 3202.46)']],
@@ -936,11 +937,25 @@ function vComm(){const T=[['ann','Ανακοινώσεις'],['req','Βλάβε�
  ${[...S.ann].sort((a,b)=>b.date.localeCompare(a.date)).map(a=>`<div class="card"><div class="row"><div><b>${esc(a.title)}</b><div class="mut">${fdate(a.date)}${a.emailed?' · email σε '+a.emailed:''}</div></div><button class="sm d fx" data-dela="${a.id}">Διαγραφή</button></div><p style="white-space:pre-wrap;margin:8px 0 0">${esc(a.text)}</p></div>`).join('')}`}
 function pollResults(pl,V,showWho){const W=pl.weighted!==false,wv=v=>W?unitXe(v.unit_id):1,n=W?1000:(V.length||1);return`<p class="mut" style="white-space:pre-wrap">${esc(pl.desc||'')}</p>${W?'<p class="mut" style="font-size:13px">Μέτρηση με χιλιοστά κοινοχρήστων (σύνολο 1000‰).</p>':''}${pl.options.map(o=>{const vs=V.filter(v=>v.choice===o),c=vs.length,cw=vs.reduce((a,v)=>a+wv(v),0);return`<div style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${esc(o)}</span><b>${W?cw+'‰ · '+c+' διαμ.':c}</b></div><div style="height:8px;background:#eef2f6;border-radius:4px"><div style="height:8px;width:${Math.min(100,Math.round((W?cw:c)/n*100))}%;background:var(--pri);border-radius:4px"></div></div>${showWho&&c?`<div class="mut">${V.filter(v=>v.choice===o).map(v=>esc(unitOf?.(v.unit_id)?.label||v.unit_id)).join(', ')}</div>`:''}</div>`}).join('')}`}
 
+let hhOpen='';
+function heatHistCard(){const ps=issued();if(!ps.length)return'';const sk=id=>{const y=+id.slice(0,4),m=+id.slice(5,7);return m>=9?y:y-1},sl=y=>`${y}–${String(y+1).slice(2)}`;
+ const H={};let any=false;for(const p of ps){const s=sk(p.id);for(const u in p.result.res){const R=p.result.res[u];for(const l of R.lines||[]){if(colOf(l)!=='therm')continue;const h=(H[u]=H[u]||{})[s]=H[u][s]||{e:0,h:0,m:{}};h.e+=l.amount;const mm=/(?:ώρες|μονάδες)\s*([\d.,]+)/i.exec(l.desc||'');if(mm){const v=num(mm[1].replace(',','.'));h.h+=v}h.m[p.id]=(h.m[p.id]||0)+l.amount;if(l.amount)any=true}}}
+ if(!any)return'';const seasons=[...new Set(Object.values(H).flatMap(o=>Object.keys(o).map(Number)))].sort((a,b)=>a-b).slice(-4),cur=sk(today().slice(0,7));
+ const L=mlog();let mu={};if(L.length){const A=valsAt(`${cur}-09-01`),B=snapVals(L.at(-1).id)||{};S.units.forEach(u=>{let d=0;u.meters.forEach(m=>{if(A[m.id]!=null&&B[m.id]!=null)d+=Math.max(0,num(B[m.id])-num(A[m.id]))});mu[u.id]=Math.round(d*100)/100})}
+ const have=new Set(ps.map(p=>p.id)),miss={};seasons.forEach(s=>{const mm=[];for(let i=0;i<12;i++){const y=i<4?s:s+1,m=((i+8)%12)+1,id=`${y}-${String(m).padStart(2,'0')}`;if(id<=today().slice(0,7)&&!have.has(id))mm.push(MONTHS[m-1].slice(0,3)+' '+String(y).slice(2))}miss[s]=mm});
+ const tot={};seasons.forEach(s=>tot[s]=S.units.reduce((a,u)=>a+(H[u.id]?.[s]?.e||0),0));
+ const cell=(u,s)=>{const h=H[u]?.[s];if(!h||!h.e)return'<td class="n mut">—</td>';return`<td class="n"><b>${eur(h.e)}</b>${h.h?`<div class="mut" style="font-size:11.5px">${fnum(Math.round(h.h*100)/100)} μον.</div>`:''}</td>`};
+ return`<div class="card" id="hhcard"><h2>Θέρμανση ανά διαμέρισμα</h2><p class="mut" style="margin-top:0">Πόσα πλήρωσε κάθε διαμέρισμα για θέρμανση σε κάθε χειμώνα (Σεπτέμβριος–Αύγουστος). Στους μήνες της Polygon το ποσό μπαίνει τον μήνα που ήρθε ο λογαριασμός αερίου.</p>
+ <div class="scroll"><table><tr><th>Διαμ.</th>${seasons.map(s=>`<th class="n">${sl(s)}${miss[s].length?'*':''}</th>`).join('')}${L.length?`<th class="n">Μετρητές ${sl(cur)}<div style="font-weight:400;font-size:11px">από 1/9 μέχρι ${fdate(L.at(-1).date).slice(0,5)}</div></th>`:''}</tr>
+ ${S.units.map(u=>`<tr><td><b>${esc(u.label)}</b></td>${seasons.map(s=>cell(u.id,s)).join('')}${L.length?`<td class="n">${mu[u.id]?fnum(mu[u.id])+' μον.':'<span class="mut">0</span>'}</td>`:''}</tr>`).join('')}
+ <tr style="font-weight:700"><td>Σύνολο</td>${seasons.map(s=>`<td class="n">${tot[s]?eur(tot[s]):'—'}</td>`).join('')}${L.length?`<td class="n">${fnum(Math.round(Object.values(mu).reduce((a,b)=>a+b,0)*100)/100)} μον.</td>`:''}</tr></table></div>
+ ${seasons.some(s=>miss[s].length)?`<p class="mut" style="font-size:12.5px;margin:6px 0 0">* Λείπουν μήνες: ${seasons.filter(s=>miss[s].length).map(s=>sl(s)+': '+miss[s].join(', ')).join(' · ')}</p>`:''}
+ <details style="margin-top:8px"><summary>Ανά μήνα</summary><div class="scroll"><table><tr><th>Μήνας</th>${S.units.map(u=>`<th class="n">${esc(u.label)}</th>`).join('')}<th class="n">Σύνολο</th></tr>${[...new Set(Object.values(H).flatMap(o=>Object.values(o).flatMap(h=>Object.keys(h.m))))].sort().reverse().filter(id=>S.units.some(u=>H[u.id]?.[sk(id)]?.m[id])).map(id=>{const t=S.units.reduce((a,u)=>a+(H[u.id]?.[sk(id)]?.m[id]||0),0);return`<tr><td style="white-space:nowrap">${esc(plabel(id))}</td>${S.units.map(u=>{const v=H[u.id]?.[sk(id)]?.m[id];return`<td class="n">${v?eur(v).replace(' €',''):'<span class="mut">—</span>'}</td>`}).join('')}<td class="n"><b>${eur(t)}</b></td></tr>`}).join('')}</table></div></details></div>`}
 function vReports(){const years=[...new Set(issued().map(p=>p.id.slice(0,4)))].sort().reverse();const y=sel&&years.includes(sel)?sel:years[0];
- if(!y)return'<div class="card mut">Δεν υπάρχουν εκδοθέντα κοινόχρηστα.</div>';const ps=issued().filter(p=>p.id.startsWith(y));
+ if(!y)return'<div class="card mut">Δεν υπάρχουν εκδοθέντα κοινόχρηστα.</div>';const ps=issued().filter(p=>p.id.startsWith(y));const _hh=heatHistCard();
  const byCat={};ps.forEach(p=>{p.expenses.forEach(e=>{const k=CATS[e.cat]?.[0]||'Άλλο';byCat[k]=(byCat[k]||0)+e.amount});if(p.gas?.amount)byCat['Θέρμανση (αέριο)']=(byCat['Θέρμανση (αέριο)']||0)+p.gas.amount});
  const tot=Object.values(byCat).reduce((a,b)=>a+b,0);
- return forecastCard()+`<div class="card"><div class="row"><label style="flex:0 1 160px">Έτος<select id="ry">${years.map(x=>`<option ${x===y?'selected':''}>${x}</option>`).join('')}</select></label><button class="fx" id="rprint">Εκτύπωση αναφοράς</button><button class="p fx" id="ryrep">Απολογισμός έτους για τη συνέλευση</button></div></div><div id="rep"><div class="card"><h2>Δαπάνες ${y} ανά κατηγορία</h2><div class="scroll"><table><tr><th>Κατηγορία</th><th class="n">Ποσό</th><th class="n">%</th></tr>
+ return forecastCard()+_hh+`<div class="card"><div class="row"><label style="flex:0 1 160px">Έτος<select id="ry">${years.map(x=>`<option ${x===y?'selected':''}>${x}</option>`).join('')}</select></label><button class="fx" id="rprint">Εκτύπωση αναφοράς</button><button class="p fx" id="ryrep">Απολογισμός έτους για τη συνέλευση</button></div></div><div id="rep"><div class="card"><h2>Δαπάνες ${y} ανά κατηγορία</h2><div class="scroll"><table><tr><th>Κατηγορία</th><th class="n">Ποσό</th><th class="n">%</th></tr>
  ${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${eur(v)}</td><td class="n">${tot?Math.round(v/tot*1000)/10:0}%</td></tr>`).join('')}<tr><td><b>Σύνολο</b></td><td class="n"><b>${eur(tot)}</b></td><td></td></tr></table></div></div>
  <div class="card"><h2>Διαμερίσματα ${y}</h2><div class="scroll"><table><tr><th>Διαμ.</th><th>Όνομα</th><th class="n">Χρεώσεις έτους</th><th class="n">Τρέχον υπόλοιπο</th></tr>
  ${S.units.map(u=>`<tr><td>${esc(u.label)}</td><td>${esc(u.owner)}</td><td class="n">${eur(ps.reduce((a,p)=>a+p.result.res[u.id].tot,0))}</td><td class="n">${eur(ledger(u.id).balance)}</td></tr>`).join('')}</table></div></div></div>`}
