@@ -30,6 +30,8 @@ alter table public.public_info enable row level security;
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from profiles where user_id = auth.uid() and role = 'admin')
+     and (coalesce(auth.jwt()->>'aal', 'aal1') = 'aal2'
+          or not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status::text = 'verified'))
 $$;
 create or replace function public.my_unit() returns text
 language sql stable security definer set search_path = public as $$
@@ -69,3 +71,5 @@ create policy i_adm on public.public_info for all using (is_admin()) with check 
 -- και τρέξε (άλλαξε το email αν έβαλες άλλο):
 -- insert into public.profiles (user_id, username, role)
 --   select id, 'admin', 'admin' from auth.users where email = 'admin@polykatoikia.app';
+
+-- ΣΗΜΑΝΤΙΚΟ: μετά από αυτό το αρχείο τρέξε πάντα ξανά το security.sql

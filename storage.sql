@@ -6,10 +6,10 @@ insert into storage.buckets (id, name, public)
 values ('docs', 'docs', false)
 on conflict (id) do nothing;
 
--- όλοι οι συνδεδεμένοι (διαχειριστής και διαμερίσματα) διαβάζουν
+-- εδώ διαβάζει μόνο ο διαχειριστής· το security.sql ανοίγει στους ενοίκους ΜΟΝΟ όσα έχουν δημοσιευτεί
 drop policy if exists docs_read on storage.objects;
 create policy docs_read on storage.objects for select to authenticated
-  using (bucket_id = 'docs' and public.has_profile());
+  using (bucket_id = 'docs' and public.is_admin());
 
 -- μόνο ο διαχειριστής ανεβάζει, αλλάζει, σβήνει
 drop policy if exists docs_ins on storage.objects;
@@ -21,3 +21,5 @@ create policy docs_upd on storage.objects for update to authenticated
 drop policy if exists docs_del on storage.objects;
 create policy docs_del on storage.objects for delete to authenticated
   using (bucket_id = 'docs' and public.is_admin());
+
+-- ΣΗΜΑΝΤΙΚΟ: μετά από αυτό το αρχείο τρέξε πάντα ξανά το security.sql

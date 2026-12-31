@@ -15,7 +15,7 @@ begin
   if tg_op = 'UPDATE' and old.data is distinct from new.data then
     -- το πολύ μία έκδοση ανά 10 λεπτά, για να μη γεμίζει από μικροαλλαγές
     if not exists (select 1 from app_state_history where saved_at > now() - interval '10 minutes') then
-      insert into app_state_history(data) values (old.data);
+      insert into app_state_history(data) values ((old.data - 'initPw') #- '{settings,defaultPw}');
       delete from app_state_history where hid not in (select hid from app_state_history order by hid desc limit 200);
     end if;
   end if;
@@ -45,3 +45,5 @@ create policy s_bak on public.app_state for select using (is_backup());
 -- και τρέξε:
 -- insert into public.profiles (user_id, username, role)
 --   select id, 'backup', 'backup' from auth.users where email = 'backup@polykatoikia.app';
+
+-- ΣΗΜΑΝΤΙΚΟ: μετά από αυτό το αρχείο τρέξε πάντα ξανά το security.sql
